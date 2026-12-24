@@ -36,8 +36,10 @@ if play -e '{"redis_conf": {"appendonly": true}}'; then fail "a boolean setting 
 echo "== stopped, without the kernel setting"
 rm "$sysctl_file"
 play -e redis_service_state=stopped -e redis_update_kernel=no
+grep -q '^port 6379$' "$config" || fail "a changed setting is not written while Redis is stopped"
 [ ! -e "$sysctl_file" ] || fail "the kernel value is managed although that is off"
-if systemctl is-active --quiet redis-server; then fail "Redis runs although it must be stopped"; fi
+state="$(systemctl show --property ActiveState --value redis-server)"
+[ "$state" = inactive ] || fail "Redis must be stopped but is $state"
 
 if grep -q 'DEPRECATION WARNING' "$log"; then fail "deprecation warning"; fi
 echo "all passed"

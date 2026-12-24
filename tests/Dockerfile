@@ -9,4 +9,4 @@ RUN python3 -m venv --system-site-packages /opt/ansible \
 RUN mkdir -p /etc/systemd/system/redis-server.service.d \
   && printf '[Service]\nPrivateUsers=no\n' > /etc/systemd/system/redis-server.service.d/container.conf
 STOPSIGNAL SIGRTMIN+3
-CMD ["/bin/sh", "-c", "mount -o remount,rw /sys/fs/cgroup && mount -o remount,rw /proc/sys && exec /sbin/init"]
+CMD ["/bin/sh", "-c", "mount -o remount,rw /sys/fs/cgroup && f=/proc/sys/vm/overcommit_memory && mount --bind $f $f && mount -o remount,bind,rw $f && exec /sbin/init"]

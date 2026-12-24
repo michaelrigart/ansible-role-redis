@@ -18,7 +18,7 @@ Role Variables
 redis_update_kernel: define if you want to update the kernel for vm overcommit; Allowed settings: true, false
 redis_service_state: indicates the service state; Allowed settings: started, stopped
 redis_service_enabled: indicates if the service needs to be enabled on boot; Allowed settings: true, false
-redis_conf: dictionary with all needed configuration parameters. This is a dictionary where the key / value pairs are used. In some cases, a key can hold a list. Quote yes and no. See defaults for a better example
+redis_conf: dictionary with all needed configuration parameters. This is a dictionary where the key / value pairs are used. A value is text, a number or, in some cases, a list. Quote yes and no. See defaults for a better example
 ```
 
 Example Playbook
@@ -42,6 +42,10 @@ Changes for existing users
   Debian 13 does not read at boot. It wins over a value in the old file, which the role leaves alone.
   With `redis_update_kernel: false` the role does not write the new file; it does not remove it either.
 - **`redis_service_state: stopped` keeps Redis stopped.** A changed configuration used to start it again.
+- **The default of `redis_service_enabled` is now `true`** in place of the text `'yes'`. The role accepts
+  both.
+- **The first run with this version can restart Redis once,** because it may write `redis.conf` in a
+  different order.
 
 Tests
 -----
