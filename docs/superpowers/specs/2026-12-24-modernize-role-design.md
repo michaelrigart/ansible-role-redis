@@ -1,7 +1,7 @@
 # Bring the Redis role up to date with current Ansible
 
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michael, 2026-12-24: "I follow your recommendations"
 **Size:** about 150 lines of non-test code (added plus deleted), plus about 70 lines of test files. It
 rests on a scratch version of the role files that passes the linter, and one workflow.
 
