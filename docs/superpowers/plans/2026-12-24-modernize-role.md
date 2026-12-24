@@ -69,7 +69,8 @@ Docker, GitHub Actions.
   | the role's sysctl file removed, then `-e redis_service_state=stopped -e redis_update_kernel=no` | the play succeeds; that file is still absent; the service is not active |
   | all output so far | no `DEPRECATION WARNING` |
 
-- [ ] **Step 4: Run it on both images**, each in a fresh container:
+- [ ] **Step 4: Run it on both images**, each in a fresh container that is removed afterwards, whether
+  the script passed or failed. Nothing reuses a container: the first case needs a clean install.
 
   ```
   docker build -t redis-role-test:<name> --build-arg BASE=<image> tests
@@ -77,6 +78,7 @@ Docker, GitHub Actions.
     --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
     --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" redis-role-test:<name>
   docker exec redis-role-<name> /role/tests/run.sh
+  docker rm -f redis-role-<name>
   ```
 
   Expected: FAIL on both, `The 'ansible.builtin.include' action plugin has been removed`.
@@ -107,9 +109,11 @@ Docker, GitHub Actions.
 - [ ] **Step 5: Run** the script on both images as in Task 1. Expected: `all passed`, twice.
 - [ ] **Step 6: Lint.** `ansible-playbook --syntax-check -i tests/inventory tests/test.yml` and
   `ansible-lint --offline`. Expected: exit 0, no deprecation warning.
-- [ ] **Step 7: Revert checks,** each on a scratch copy and each expected to fail: `iteritems()`; the
+- [ ] **Step 7: Revert checks,** each on a scratch copy, in a container named after the check
+  (`redis-role-revert-<check>`) and removed afterwards, and each expected to fail: `iteritems()`; the
   sysctl file named `99-redis.conf` (Ubuntu); the handler without its `when`; the kernel task
-  without its `when`; the template's test as `v is not iterable`, which lets a boolean through.
+  without its `when`; the template's test as `v is string or v is number`, which lets a boolean through
+  and leaves the other cases passing.
 - [ ] **Step 8: Commit** as `Bring the role up to date with ansible-core 2.21`.
 
 ### Task 3: CI and the README
@@ -123,8 +127,8 @@ Docker, GitHub Actions.
 - [ ] **Step 1: Workflow.** `on: pull_request`, `permissions: contents: read`, runner `ubuntu-24.04`,
   checkout with `persist-credentials: false`. Job `lint`: Python 3.13, `tests/requirements.txt`, the
   syntax check and `ansible-lint --offline`, failing when either prints `DEPRECATION WARNING`. Job
-  `role`: a matrix of `ubuntu:24.04` and `debian:13`, `fail-fast: false`, with the three `docker`
-  commands of Task 1.
+  `role`: a matrix of `ubuntu:24.04` and `debian:13`, `fail-fast: false`, with the `docker`
+  commands of Task 1; the runner is thrown away, so the last one is left out.
 - [ ] **Step 2: README.** Supported systems and versions; the `ansible.posix` collection and the
   command for `ansible-core` alone; the current variables; `Changes in this version` with the
   package source, the PPA step to do first, the kernel file, and `stopped`; how to run the tests,
@@ -136,7 +140,12 @@ Docker, GitHub Actions.
 
 ### Finish
 
-- [ ] Full run of `tests/run.sh` on both images, the syntax check and the linter on the last commit.
-- [ ] Final branch review, then the pre-merge review; fix what they find.
-- [ ] Spec `**Status:** Implemented` with the PR in the final pre-merge commit; push, open the PR, wait
-  for CI.
+In this order, so that every check and review reads the commit that merges:
+
+- [ ] Commit the spec with `**Status:** Implemented` and a link that finds the PR by its branch:
+  `https://github.com/michaelrigart/ansible-role-redis/pulls?q=is%3Apr+head%3Afeat%2Fmodernize`. The
+  PR's number does not exist yet, and a commit after the last review would need another review.
+- [ ] On that commit: `tests/run.sh` on both images, the syntax check and the linter.
+- [ ] Final branch review, then the pre-merge review. A fix is a new commit, and both checks and the
+  pre-merge review run again on it.
+- [ ] Push, open the PR and wait for CI.
