@@ -1,6 +1,7 @@
 ---
-
-- name: redis_restart
-  service:
+- name: Restart Redis
+  ansible.builtin.service:
     name: redis-server
     state: restarted
+  when: redis_service_state != 'stopped'
+  listen: redis_restart
