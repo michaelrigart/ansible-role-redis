@@ -1,6 +1,7 @@
 # Bring the Redis role up to date with current Ansible
 
-**Status:** In progress
+**Status:** Implemented in the
+[pull request from `feat/modernize`](https://github.com/michaelrigart/ansible-role-redis/pulls?q=is%3Apr+head%3Afeat%2Fmodernize)
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations"
 **Size:** about 150 lines of non-test code (added plus deleted), plus about 70 lines of test files. It
 rests on a scratch version of the role files that passes the linter, and one workflow.

@@ -1,5 +1,7 @@
 # Modernize the Redis Role Implementation Plan
 
+**Status:** Completed. Do not run it again.
+
 > **For agentic workers:** the tasks are small and build on each other, so the line's own session
 > executes them in order. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -52,13 +54,13 @@ Docker, GitHub Actions.
   `/opt/ansible/bin`; `tests/run.sh`, run inside it with the repository at `/role`, which prints
   `all passed` and exits 0, or prints `FAIL: <reason>` and exits 1.
 
-- [ ] **Step 1: Write the image.** From `${BASE}`: `procps python3-apt python3-venv sudo systemd
+- [x] **Step 1: Write the image.** From `${BASE}`: `procps python3-apt python3-venv sudo systemd
   systemd-sysv`; a virtual environment `/opt/ansible` with `--system-site-packages` and
   `requirements.txt`; a drop-in for `redis-server.service` with `PrivateUsers=no`; a command that
   remounts `/sys/fs/cgroup` and `/proc/sys` writable and then runs `/sbin/init`.
-- [ ] **Step 2: Write the play.** `tests/test.yml` applies `role: redis` to all hosts with
+- [x] **Step 2: Write the play.** `tests/test.yml` applies `role: redis` to all hosts with
   `become: true`; `tests/inventory` is `localhost ansible_connection=local`.
-- [ ] **Step 3: Write `tests/run.sh`** with these cases, in this order:
+- [x] **Step 3: Write `tests/run.sh`** with these cases, in this order:
 
   | Case | Assertions |
   |---|---|
@@ -69,7 +71,7 @@ Docker, GitHub Actions.
   | the role's sysctl file removed, then `-e redis_service_state=stopped -e redis_update_kernel=no` | the play succeeds; that file is still absent; the service is not active |
   | all output so far | no `DEPRECATION WARNING` |
 
-- [ ] **Step 4: Run it on both images**, each in a fresh container that is removed afterwards, whether
+- [x] **Step 4: Run it on both images**, each in a fresh container that is removed afterwards, whether
   the script passed or failed. Nothing reuses a container: the first case needs a clean install.
 
   ```
@@ -82,7 +84,7 @@ Docker, GitHub Actions.
   ```
 
   Expected: FAIL on both, `The 'ansible.builtin.include' action plugin has been removed`.
-- [ ] **Step 5: Commit** as `Test the role in Ubuntu 24.04 and Debian 13 containers`.
+- [x] **Step 5: Commit** as `Test the role in Ubuntu 24.04 and Debian 13 containers`.
 
 ### Task 2: The role files
 
@@ -93,28 +95,28 @@ Docker, GitHub Actions.
 - Modify: `tasks/main.yml`, `tasks/package.yml`, `tasks/configuration.yml`, `handlers/main.yml`,
   `templates/redis.conf.j2`, `defaults/main.yml`, `meta/main.yml`
 
-- [ ] **Step 1: Tasks.** `ansible.builtin.import_tasks` with the tags `package` and `configuration`,
+- [x] **Step 1: Tasks.** `ansible.builtin.import_tasks` with the tags `package` and `configuration`,
   and the service task with `service`. The PPA task goes. The template gets `owner: redis`,
   `group: redis`, `mode: "0640"`. The kernel task is `ansible.posix.sysctl` with
   `sysctl_file: /etc/sysctl.d/99-zz-redis.conf` and `when: redis_update_kernel | bool`.
-- [ ] **Step 2: Handler.** `Restart Redis`, `listen: redis_restart`,
+- [x] **Step 2: Handler.** `Restart Redis`, `listen: redis_restart`,
   `when: redis_service_state != 'stopped'`.
-- [ ] **Step 3: Template.** `redis_conf.items()`; one line for text or a number
+- [x] **Step 3: Template.** `redis_conf.items()`; one line for text or a number
   (`v is string or v is integer or v is float`), else one line per list item. Jinja's `integer`
   excludes booleans, so a boolean still stops the play.
-- [ ] **Step 4: Defaults and metadata.** Remove `redis_ppa`; `redis_service_enabled: true`;
+- [x] **Step 4: Defaults and metadata.** Remove `redis_ppa`; `redis_service_enabled: true`;
   `daemonize: 'yes'` without the space. Metadata: `galaxy_tags` `database`, `nosql`, `redis`;
   `min_ansible_version: "2.21"`; `license: GPL-3.0-only`; platforms Ubuntu `noble` and Debian
   `trixie`; no `role_name` or `namespace`.
-- [ ] **Step 5: Run** the script on both images as in Task 1. Expected: `all passed`, twice.
-- [ ] **Step 6: Lint.** `ansible-playbook --syntax-check -i tests/inventory tests/test.yml` and
+- [x] **Step 5: Run** the script on both images as in Task 1. Expected: `all passed`, twice.
+- [x] **Step 6: Lint.** `ansible-playbook --syntax-check -i tests/inventory tests/test.yml` and
   `ansible-lint --offline`. Expected: exit 0, no deprecation warning.
-- [ ] **Step 7: Revert checks,** each on a scratch copy, in a container named after the check
+- [x] **Step 7: Revert checks,** each on a scratch copy, in a container named after the check
   (`redis-role-revert-<check>`) and removed afterwards, and each expected to fail: `iteritems()`; the
   sysctl file named `99-redis.conf` (Ubuntu); the handler without its `when`; the kernel task
   without its `when`; the template's test as `v is string or v is number`, which lets a boolean through
   and leaves the other cases passing.
-- [ ] **Step 8: Commit** as `Bring the role up to date with ansible-core 2.21`.
+- [x] **Step 8: Commit** as `Bring the role up to date with ansible-core 2.21`.
 
 ### Task 3: CI and the README
 
@@ -124,18 +126,18 @@ Docker, GitHub Actions.
 - Create: `.github/workflows/ci.yml`
 - Modify: `README.md`
 
-- [ ] **Step 1: Workflow.** `on: pull_request`, `permissions: contents: read`, runner `ubuntu-24.04`,
+- [x] **Step 1: Workflow.** `on: pull_request`, `permissions: contents: read`, runner `ubuntu-24.04`,
   checkout with `persist-credentials: false`. Job `lint`: Python 3.13, `tests/requirements.txt`, the
   syntax check and `ansible-lint --offline`, failing when either prints `DEPRECATION WARNING`. Job
   `role`: a matrix of `ubuntu:24.04` and `debian:13`, `fail-fast: false`, with the `docker`
   commands of Task 1; the runner is thrown away, so the last one is left out.
-- [ ] **Step 2: README.** Supported systems and versions; the `ansible.posix` collection and the
+- [x] **Step 2: README.** Supported systems and versions; the `ansible.posix` collection and the
   command for `ansible-core` alone; the current variables; `Changes in this version` with the
   package source, the PPA step to do first, the kernel file, and `stopped`; how to run the tests,
   with the note that they set `vm.overcommit_memory` on the Docker host until it restarts.
-- [ ] **Step 3: Check.** `ansible-lint --offline` covers the workflow file; the README's commands are
+- [x] **Step 3: Check.** `ansible-lint --offline` covers the workflow file; the README's commands are
   the ones that ran in Task 2. The workflow itself is proven on the PR.
-- [ ] **Step 4: Commit** as `Run the checks on every pull request`, with the README in a commit of its
+- [x] **Step 4: Commit** as `Run the checks on every pull request`, with the README in a commit of its
   own, `Document the supported systems and the changes`.
 
 ### Finish
