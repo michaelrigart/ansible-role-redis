@@ -1,14 +1,17 @@
 ---
-
-- name: copy the redis configuration file
-  template:
+- name: Copy the Redis configuration file
+  ansible.builtin.template:
     src: redis.conf.j2
     dest: /etc/redis/redis.conf
+    owner: redis
+    group: redis
+    mode: "0640"
   notify: redis_restart
 
-- name: set the kernel parameter for vm overcommit
-  sysctl:
+- name: Set the kernel parameter for vm overcommit
+  ansible.posix.sysctl:
     name: vm.overcommit_memory
-    value: '1'
+    value: "1"
     state: present
-  when: redis_update_kernel
+    sysctl_file: /etc/sysctl.d/99-zz-redis.conf
+  when: redis_update_kernel | bool

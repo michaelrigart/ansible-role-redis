@@ -1,5 +1,5 @@
-{% for k, v in redis_conf.iteritems() %}
-{% if v is string %}
+{% for k, v in redis_conf.items() %}
+{% if v is string or v is integer or v is float %}
 {{ k }} {{ v }}
 {% else %}
 {% for item in v %}

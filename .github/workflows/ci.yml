@@ -1,0 +1,52 @@
+---
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the tools
+        run: pip install --requirement tests/requirements.txt
+      - name: Check the syntax
+        run: ansible-playbook --syntax-check -i tests/inventory tests/test.yml 2>&1 | tee syntax.log
+      - name: Lint
+        run: ansible-lint --offline 2>&1 | tee lint.log
+      - name: Refuse deprecation warnings
+        run: |
+          if grep 'DEPRECATION WARNING' syntax.log lint.log; then exit 1; fi
+
+  role:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "debian:13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the test image
+        run: docker build -t redis-role-test --build-arg BASE=${{ matrix.image }} tests
+      - name: Start the container
+        run: >-
+          docker run -d --name redis-role --cap-add SYS_ADMIN
+          --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+          --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" redis-role-test
+      - name: Run the role
+        run: docker exec redis-role /role/tests/run.sh
