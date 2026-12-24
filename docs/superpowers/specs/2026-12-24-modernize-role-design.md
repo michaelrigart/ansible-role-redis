@@ -12,7 +12,7 @@ rests on a scratch version of the role files that passes the linter, and one wor
   deprecation warnings, and a GitHub Actions workflow proves all of it on every PR.
 - **Package source.** Redis comes from the system's own archive. `redis_ppa` is gone, because the PPA
   it names no longer exists.
-- **Two more behaviour changes.** The kernel setting moves to `/etc/sysctl.d/99-redis.conf`, and
+- **Two more behaviour changes.** The kernel setting moves to `/etc/sysctl.d/99-zz-redis.conf`, and
   `redis_service_state: stopped` now keeps Redis stopped after a configuration change.
 - **Unchanged.** Every other variable, all Redis settings and the `redis_restart` handler name.
 - **New requirement.** The `ansible.posix` collection, which the `ansible` package already contains.
@@ -84,8 +84,9 @@ Verified on 2026-12-24 with ansible-core 2.21 in systemd containers, unless a so
   `ansible.builtin.apt`.
 - `tasks/configuration.yml`: the template gets owner and group `redis` and mode `"0640"`, which is what
   the package ships and the role keeps today. The kernel setting uses `ansible.posix.sysctl` with
-  `sysctl_file: /etc/sysctl.d/99-redis.conf`, and its condition accepts text as well as a boolean. A
-  line that an earlier run left in `/etc/sysctl.conf` is not touched; it holds the same value.
+  `sysctl_file: /etc/sysctl.d/99-zz-redis.conf`, and its condition accepts text as well as a boolean.
+  The name sorts after Ubuntu's `99-sysctl.conf`, a link to `/etc/sysctl.conf`, so the role's value
+  wins at boot over any value in that file, as it does today. That file itself is not touched.
 - `handlers/main.yml`: a handler with a readable name that listens to `redis_restart`, so a playbook
   that notifies that name keeps working. It does nothing when `redis_service_state` is `stopped`.
 - `templates/redis.conf.j2`: `items()`, and a number is accepted as a value next to text and lists.
@@ -96,7 +97,10 @@ Verified on 2026-12-24 with ansible-core 2.21 in systemd containers, unless a so
   them. The Galaxy name stays as it is.
 - `README.md`: the supported systems, the collection, the variables as they are now, and the changes.
 
-A playbook that still sets `redis_ppa` gets the system's package without a message. The README says so.
+A playbook that still sets `redis_ppa` gets the system's package without a message. The role does not
+remove a PPA that an earlier version added: that source may be broken, which fails `apt update`, or may
+still win over the system's package. The README says both, and gives the step to do first on such a
+server: remove the PPA's file from `/etc/apt/sources.list.d/`.
 
 **Checks**
 
@@ -119,10 +123,10 @@ A playbook that still sets `redis_ppa` gets the system's package without a messa
 
 | Case | Passes when | Fails without |
 |---|---|---|
-| First run, defaults | Redis is active, enabled and answers; it uses the role's `dbfilename`; the file is `640 redis redis`; systemd's own sysctl listing holds the overcommit value | `items()`; the `sysctl.d` path (on Debian 13) |
+| First run, defaults, with `vm.overcommit_memory = 0` in `/etc/sysctl.conf` | Redis is active, enabled and answers; it uses the role's `dbfilename`; the file is `640 redis redis`; the last overcommit value in systemd's own sysctl listing is 1 | `items()`; the `sysctl.d` file and its name |
 | The same run again | it reports `changed=0` and `failed=0` | a stable template |
 | Settings changed, one a number and one a list | Redis answers on the new port with the new `save` value | the handler; number support |
-| `stopped`, with a changed setting and `redis_update_kernel=no` as text | the play succeeds and Redis is not active | the handler's condition; the text condition |
+| `stopped`, with a changed setting, `redis_update_kernel=no` as text and the role's sysctl file removed first | the play succeeds, Redis is not active and the sysctl file is still absent | the handler's condition; the kernel task's condition, and its handling of text |
 | All output above | no `[DEPRECATION WARNING]` | |
 
 ## Rejected
@@ -140,8 +144,8 @@ A playbook that still sets `redis_ppa` gets the system's package without a messa
 
 ## Risks
 
-- **An existing server moves to another Redis version** when its old PPA package is replaced. The role
-  installs with `state: present`, so it never replaces an installed package by itself.
+- **An existing server keeps its PPA package:** the role installs with `state: present`, so it never
+  replaces an installed Redis by itself. Moving such a server to the system's package is a manual step.
 - **Unpinned parts move:** the images, their packages and the Python packages below the three pins. A
   break shows as a red CI run on a PR, never on a server.
 - **The overcommit value is a setting of the whole machine.** `tests/run.sh` sets it to 1 on the Docker
