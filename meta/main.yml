@@ -1,5 +1,6 @@
 ---
 galaxy_info:
+  namespace: michaelrigart
   author: Michaël Rigart
   description: An Ansible role for installing Redis on Ubuntu and Debian
   company: Netronix.be

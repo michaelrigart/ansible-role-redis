@@ -27,7 +27,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-    - role: MichaelRigart.redis
+    - role: michaelrigart.redis
       become: true
 ```
 
