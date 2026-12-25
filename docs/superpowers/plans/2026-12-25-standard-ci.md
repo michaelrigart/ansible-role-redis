@@ -82,7 +82,7 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
   container=$(docker create --name "redis-role-test-$$" --cap-add SYS_ADMIN \
     --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
     --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" "$image")
-  trap 'docker rm -f "$container" >/dev/null' EXIT
+  trap 'docker rm -f "$container" >/dev/null || true' EXIT
   docker start "$container"
   docker exec "$container" /role/tests/cases.sh
   ```
@@ -92,8 +92,8 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 - [ ] **Step 4:** Run it with a stand-in `docker` first on the `PATH` that records its arguments. For both
   images it builds from that image, creates the container with the options of the old workflow, starts
   it, runs `/role/tests/cases.sh` in it and removes the id that `create` printed, exit 0. When `start` or
-  `exec` fails, it exits non-zero and removes that id. When `build` or `create` fails, a name that is
-  already taken included, it exits non-zero and removes nothing.
+  `exec` fails with code 42, it exits 42 and removes that id, also when the removal itself fails. When
+  `build` or `create` fails, a name that is already taken included, it exits non-zero and removes nothing.
 - [ ] **Step 5:** Replace the commands under Tests in the README with `tests/run.sh debian:13` and
   `tests/lint.sh`. The note on `vm.overcommit_memory` stays.
 - [ ] **Step 6:** Commit: `Start the role's tests from the host`
