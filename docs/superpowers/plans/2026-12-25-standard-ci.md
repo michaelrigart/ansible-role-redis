@@ -30,14 +30,15 @@ in `michaelrigart/ansible-role-aliases`, step 5
   `ansible-lint==26.11.1` and `cryptography==50.0.2`.
 - `tasks`, `handlers`, `templates` and `defaults` do not change. A fault in the role itself is parked.
 - Every YAML file directly in `tests/` is a playbook. That is already so: only `test.yml`.
-- Containers and images have `redis` in their name; the script removes its own container.
+- Containers and images have `redis` in their name; the script removes only the container it created.
 - The role tests run on GitHub only, on the pull request. Local checks start no container.
 - Nothing in this plan pushes a tag.
 
 ## Review focus
 
 1. A check that fails inside the container: `run.sh` exits non-zero on the host (Tasks 2 and 5).
-2. The container after a failed run: it is removed, and the exit code is still the failure's (Task 2).
+2. The container after a failed run: only the one this run created is removed, and the exit code is still
+   the failure's (Task 2).
 3. A copied file that differs from aliases (Tasks 1 and 3).
 4. A system or check of the old workflow that no longer runs (the table below).
 
@@ -76,22 +77,23 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
   fi
 
   image="redis-role-test:${1//[^a-zA-Z0-9.]/-}"
-  container="redis-role-test-$$"
-  trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
-
   docker build -t "$image" --build-arg BASE="$1" tests
-  docker run -d --name "$container" --cap-add SYS_ADMIN \
+
+  container=$(docker create --name "redis-role-test-$$" --cap-add SYS_ADMIN \
     --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-    --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" "$image"
+    --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" "$image")
+  trap 'docker rm -f "$container" >/dev/null' EXIT
+  docker start "$container"
   docker exec "$container" /role/tests/cases.sh
   ```
 
 - [ ] **Step 3:** `bash -n` accepts both scripts. Without an argument `run.sh` prints the usage and exits
   non-zero.
 - [ ] **Step 4:** Run it with a stand-in `docker` first on the `PATH` that records its arguments. For both
-  images it builds from that image, starts the container with the options of the old workflow, runs
-  `/role/tests/cases.sh` and removes that container, exit 0. When the stand-in's `build`, `run` or `exec`
-  fails, `run.sh` exits non-zero and still removes the container.
+  images it builds from that image, creates the container with the options of the old workflow, starts
+  it, runs `/role/tests/cases.sh` in it and removes the id that `create` printed, exit 0. When `start` or
+  `exec` fails, it exits non-zero and removes that id. When `build` or `create` fails, a name that is
+  already taken included, it exits non-zero and removes nothing.
 - [ ] **Step 5:** Replace the commands under Tests in the README with `tests/run.sh debian:13` and
   `tests/lint.sh`. The note on `vm.overcommit_memory` stays.
 - [ ] **Step 6:** Commit: `Start the role's tests from the host`
