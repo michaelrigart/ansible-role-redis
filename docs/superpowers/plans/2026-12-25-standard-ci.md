@@ -31,11 +31,12 @@ in `michaelrigart/ansible-role-aliases`, step 5
 - `tasks`, `handlers`, `templates` and `defaults` do not change. A fault in the role itself is parked.
 - Every YAML file directly in `tests/` is a playbook. That is already so: only `test.yml`.
 - Containers and images have `redis` in their name; the script removes its own container.
+- The role tests run on GitHub only, on the pull request. Local checks start no container.
 - Nothing in this plan pushes a tag.
 
 ## Review focus
 
-1. A check that fails inside the container: `run.sh` exits non-zero on the host (Task 2).
+1. A check that fails inside the container: `run.sh` exits non-zero on the host (Tasks 2 and 5).
 2. The container after a failed run: it is removed, and the exit code is still the failure's (Task 2).
 3. A copied file that differs from aliases (Tasks 1 and 3).
 4. A system or check of the old workflow that no longer runs (the table below).
@@ -85,11 +86,12 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
   docker exec "$container" /role/tests/cases.sh
   ```
 
-- [ ] **Step 3:** Run it for `ubuntu:24.04`, then for `debian:13`: both end with `all passed`, exit 0, and
-  leave no container.
-- [ ] **Step 4:** In `cases.sh`, expect mode `600` instead of `640`: `run.sh` exits 1 with
-  `FAIL: permissions of /etc/redis/redis.conf` and leaves no container. Restore it. Without an argument:
-  usage, non-zero.
+- [ ] **Step 3:** `bash -n` accepts both scripts. Without an argument `run.sh` prints the usage and exits
+  non-zero.
+- [ ] **Step 4:** Run it with a stand-in `docker` first on the `PATH` that records its arguments. For both
+  images it builds from that image, starts the container with the options of the old workflow, runs
+  `/role/tests/cases.sh` and removes that container, exit 0. When the stand-in's `build`, `run` or `exec`
+  fails, `run.sh` exits non-zero and still removes the container.
 - [ ] **Step 5:** Replace the commands under Tests in the README with `tests/run.sh debian:13` and
   `tests/lint.sh`. The note on `vm.overcommit_memory` stays.
 - [ ] **Step 6:** Commit: `Start the role's tests from the host`
@@ -125,8 +127,11 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 - [ ] **Step 1:** Right before the pre-merge review, compare the copied files with aliases again. Copy
   them again if they changed.
 - [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec. `lint`,
-  both `role` jobs and `ci` are green; `publish` is skipped.
-- [ ] **Step 3:** The PR stays on hold until the `publish` job of aliases `v1.0.0` is green and the copied
+  both `role` jobs and `ci` are green, both `role` logs end with `all passed`, and `publish` is skipped.
+- [ ] **Step 3:** Push one commit that expects mode `600` instead of `640` in `cases.sh`. Both `role` jobs
+  turn red with `FAIL: permissions of /etc/redis/redis.conf`, and so does `ci`. Then put the branch back
+  on the reviewed head with `--force-with-lease`, and wait for green.
+- [ ] **Step 4:** The PR stays on hold until the `publish` job of aliases `v1.0.0` is green and the copied
   files still equal those on the `main` of aliases.
 
 ## Old and new
