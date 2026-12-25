@@ -14,7 +14,7 @@ the host; the checks inside it move unchanged to `tests/cases.sh`.
 **Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
 in `michaelrigart/ansible-role-aliases`, step 5
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 5 runs on that pull request
 
 ## What is special here
 
@@ -48,10 +48,10 @@ in `michaelrigart/ansible-role-aliases`, step 5
 
 **Files:** create `tests/lint.sh`; modify `.ansible-lint`, `tests/requirements.txt`
 
-- [ ] **Step 1:** Copy `tests/lint.sh` and `.ansible-lint` from aliases, and set the four pins.
-- [ ] **Step 2:** `tests/lint.sh` exits 0 with the pinned tools. With a second playbook
+- [x] **Step 1:** Copy `tests/lint.sh` and `.ansible-lint` from aliases, and set the four pins.
+- [x] **Step 2:** `tests/lint.sh` exits 0 with the pinned tools. With a second playbook
   `tests/broken.yml` that has an unknown play key it exits non-zero; remove that file.
-- [ ] **Step 3:** Commit: `Lint every test playbook with the shared settings`
+- [x] **Step 3:** Commit: `Lint every test playbook with the shared settings`
 
 ## Task 2: One entry point for the tests
 
@@ -63,8 +63,8 @@ in `michaelrigart/ansible-role-aliases`, step 5
 **Interfaces:** produces `tests/run.sh <image>`, run on the host, exit 0 only when every check passes in a
 fresh container of that image. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [ ] **Step 1:** Rename. `cases.sh` keeps its content byte for byte.
-- [ ] **Step 2:** Write `tests/run.sh`:
+- [x] **Step 1:** Rename. `cases.sh` keeps its content byte for byte.
+- [x] **Step 2:** Write `tests/run.sh`:
 
   ```bash
   #!/usr/bin/env bash
@@ -87,16 +87,16 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
   docker exec "$container" /role/tests/cases.sh
   ```
 
-- [ ] **Step 3:** `bash -n` accepts both scripts. Without an argument `run.sh` prints the usage and exits
+- [x] **Step 3:** `bash -n` accepts both scripts. Without an argument `run.sh` prints the usage and exits
   non-zero.
-- [ ] **Step 4:** Run it with a stand-in `docker` first on the `PATH` that records its arguments. For both
+- [x] **Step 4:** Run it with a stand-in `docker` first on the `PATH` that records its arguments. For both
   images it builds from that image, creates the container with the options of the old workflow, starts
   it, runs `/role/tests/cases.sh` in it and removes the id that `create` printed, exit 0. When `start` or
   `exec` fails with code 42, it exits 42 and removes that id, also when the removal itself fails. When
   `build` or `create` fails, a name that is already taken included, it exits non-zero and removes nothing.
-- [ ] **Step 5:** Replace the commands under Tests in the README with `tests/run.sh debian:13` and
+- [x] **Step 5:** Replace the commands under Tests in the README with `tests/run.sh debian:13` and
   `tests/lint.sh`. The note on `vm.overcommit_memory` stays.
-- [ ] **Step 6:** Commit: `Start the role's tests from the host`
+- [x] **Step 6:** Commit: `Start the role's tests from the host`
 
 ## Task 3: The workflow
 
@@ -104,10 +104,10 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 
 **Files:** modify `.github/workflows/ci.yml`
 
-- [ ] **Step 1:** Copy the file from aliases. The image list is the same, so nothing in it changes.
-- [ ] **Step 2:** The blob ids of all three copied files equal those of aliases, and `tests/lint.sh`
+- [x] **Step 1:** Copy the file from aliases. The image list is the same, so nothing in it changes.
+- [x] **Step 2:** The blob ids of all three copied files equal those of aliases, and `tests/lint.sh`
   passes.
-- [ ] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 4: Metadata and README
 
@@ -115,12 +115,12 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 
 **Files:** modify `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
+- [x] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
   `michaelrigart.redis` in the README's example.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `redis`, namespace
+- [x] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `redis`, namespace
   `michaelrigart`, no error. `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`.
-- [ ] **Step 3:** `tests/lint.sh` passes.
-- [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
+- [x] **Step 3:** `tests/lint.sh` passes.
+- [x] **Step 4:** Commit: `Publish under the michaelrigart namespace`
 
 ## Task 5: On GitHub
 
