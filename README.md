@@ -53,16 +53,16 @@ Tests
 The tests run the role in a container, here for Debian 13; use `ubuntu:24.04` for the other system:
 
 ```shell
-docker build -t redis-role-test --build-arg BASE=debian:13 tests
-docker run -d --name redis-role --cap-add SYS_ADMIN \
-  --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-  --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" redis-role-test
-docker exec redis-role /role/tests/run.sh
-docker rm -f redis-role
+tests/run.sh debian:13
 ```
 
-They set `vm.overcommit_memory` to 1 on the machine that runs Docker, until that restarts. The linter and
-its versions are in `tests/requirements.txt`; run `ansible-lint --offline` from the repository.
+They set `vm.overcommit_memory` to 1 on the machine that runs Docker, until that restarts.
+
+The linter checks the role and the test playbook, with the versions in `tests/requirements.txt`:
+
+```shell
+tests/lint.sh
+```
 
 License
 -------
