@@ -84,6 +84,17 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
     --tmpfs /run --tmpfs /run/lock -v "$PWD:/role:ro" "$image")
   trap 'docker rm -f "$container" >/dev/null || true' EXIT
   docker start "$container"
+
+  for _ in {1..60}; do
+    state=$(docker exec "$container" systemctl is-system-running 2>/dev/null || true)
+    [[ $state == running || $state == degraded ]] && break
+    sleep 1
+  done
+  if [[ $state != running && $state != degraded ]]; then
+    echo "FAIL: systemd did not start: $state" >&2
+    exit 1
+  fi
+
   docker exec "$container" /role/tests/cases.sh
   ```
 
@@ -94,6 +105,7 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
   it, runs `/role/tests/cases.sh` in it and removes the id that `create` printed, exit 0. When `start` or
   `exec` fails with code 42, it exits 42 and removes that id, also when the removal itself fails. When
   `build` or `create` fails, a name that is already taken included, it exits non-zero and removes nothing.
+  The checks start only once systemd is `running` or `degraded`; if it never is, the script exits 1.
 - [x] **Step 5:** Replace the commands under Tests in the README with `tests/run.sh debian:13` and
   `tests/lint.sh`. The note on `vm.overcommit_memory` stays.
 - [x] **Step 6:** Commit: `Start the role's tests from the host`
